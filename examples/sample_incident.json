@@ -1,0 +1,12 @@
+{
+  "target": "api.internal.mesh:8443",
+  "status": "HANDSHAKE_FAILED",
+  "handshake_error": "[SSL: CERTIFICATE_VERIFY_FAILED] certificate has expired (_ssl.c:1007)",
+  "days_until_expiration": -2,
+  "cert_info": {
+    "subject": "CN=api.internal.mesh",
+    "issuer": "CN=Internal Microservice Root CA",
+    "not_after": "2026-08-15T12:00:00Z",
+    "sans": ["api.internal.mesh", "api-fallback.internal.mesh"]
+  }
+}
