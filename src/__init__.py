@@ -1,2 +1,3 @@
-"""CertSentinel Agent package initialization."""
-__version__ = "1.0.0"
+"""CertSentinel package."""
+
+__version__ = "0.2.0"

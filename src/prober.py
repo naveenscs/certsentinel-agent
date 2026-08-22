@@ -1,13 +1,18 @@
-import ssl
+"""Active TLS probe — extracts X.509 fields and handshake status."""
+
+from __future__ import annotations
+
 import socket
+import ssl
 from datetime import datetime, timezone
-from typing import Dict, Any
+from typing import Any, Dict, List
+
 from cryptography import x509
 from cryptography.hazmat.backends import default_backend
 
 
 class TLSProber:
-    """Probes TLS/mTLS targets and extracts X.509 certificate metrics and handshake telemetry."""
+    """Probe a TLS endpoint and return certificate telemetry for miner diagnosis."""
 
     def __init__(self, host: str, port: int = 443, timeout: float = 5.0):
         self.host = host
@@ -15,12 +20,12 @@ class TLSProber:
         self.timeout = timeout
 
     def probe_endpoint(self) -> Dict[str, Any]:
-        """Performs socket probe and returns raw certificate telemetry and status."""
+        """Return handshake status + leaf certificate summary (verify disabled for audit)."""
         context = ssl.create_default_context()
         context.check_hostname = False
-        context.verify_mode = ssl.CERT_NONE  # Fetch cert details even if untrusted
+        context.verify_mode = ssl.CERT_NONE
 
-        telemetry = {
+        telemetry: Dict[str, Any] = {
             "target": f"{self.host}:{self.port}",
             "status": "UNKNOWN",
             "cert_info": {},
@@ -37,17 +42,20 @@ class TLSProber:
                         return telemetry
 
                     cert = x509.load_der_x509_certificate(der_cert, default_backend())
-                    
-                    # Compute expiration
-                    not_after = cert.not_valid_after_utc if hasattr(cert, 'not_valid_after_utc') else cert.not_valid_after.replace(tzinfo=timezone.utc)
+                    not_after = (
+                        cert.not_valid_after_utc
+                        if hasattr(cert, "not_valid_after_utc")
+                        else cert.not_valid_after.replace(tzinfo=timezone.utc)
+                    )
                     now = datetime.now(timezone.utc)
                     days_remaining = (not_after - now).days
 
-                    # Extract Subject Alternative Names
-                    sans = []
+                    sans: List[str] = []
                     try:
-                        ext = cert.extensions.get_extension_for_oid(x509.ExtensionOID.SUBJECT_ALTERNATIVE_NAME)
-                        sans = ext.value.get_values_for_type(x509.DNSName)
+                        ext = cert.extensions.get_extension_for_oid(
+                            x509.ExtensionOID.SUBJECT_ALTERNATIVE_NAME
+                        )
+                        sans = list(ext.value.get_values_for_type(x509.DNSName))
                     except Exception:
                         pass
 
@@ -60,8 +68,8 @@ class TLSProber:
                         "sans": sans,
                         "serial_number": str(cert.serial_number),
                     }
-        except Exception as e:
+        except Exception as exc:
             telemetry["status"] = "HANDSHAKE_FAILED"
-            telemetry["handshake_error"] = str(e)
+            telemetry["handshake_error"] = str(exc)
 
         return telemetry

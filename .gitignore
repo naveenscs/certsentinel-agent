@@ -1,0 +1,13 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.gitops_remediation.patch
+gitops_remediation.patch
+*.patch
+.DS_Store
+.idea/
+.vscode/

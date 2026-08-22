@@ -1,56 +1,47 @@
-# CertSentinel Agent - Architecture & System Design
+# CertSentinel — Architecture
 
-## System Overview
-CertSentinel is an autonomous Zero-Trust PKI & mTLS Certificate Lifecycle Agent built for Track 3 of the Telegraph Protocol Hackathon. It bridges low-level network telemetry with decentralized AI inference, continuously auditing mTLS/TLS endpoints, diagnosing root-cause certificate anomalies, and executing auto-remediation (cert renewal requests, GitOps patch generation, and proxy config reloads).
+Track 3 application for the Telegraph Protocol Hackathon. CertSentinel connects **local TLS telemetry** to **live Telegraph miners** and drafts remediation artifacts for human review.
 
----
+## Pipeline
 
-## Architecture Diagram
+```
+Trigger (CLI / web / CI)
+        │
+        ▼
+┌───────────────────┐
+│  TLSProber        │  socket TLS + X.509 leaf parse
+│  (src/prober.py)  │  expiry, SAN, subject/issuer
+└─────────┬─────────┘
+          │ telemetry JSON
+          ▼
+┌───────────────────┐
+│ TelegraphClient   │  POST /v1/chat/completions
+│ (telegraph_       │  (fallback /chat)
+│  client.py)       │  prefers miner `output` field
+└─────────┬─────────┘
+          │ diagnosis (root_cause, confidence, …)
+          ▼
+┌───────────────────┐
+│ AutoRemediator    │  writes gitops_remediation.patch
+│ (remediator.py)   │  does NOT ACME-issue or reload proxies
+└───────────────────┘
+```
 
-+-----------------------------------------------------------------------------------+
-|                                 CertSentinel Agent                                |
-+-----------------------------------------------------------------------------------+
-|                                  |                                 |
-v                                  v                                 v
-+--------------+                +-------------------+             +-------------------+
-|  Subsystem 1 |                |    Subsystem 2    |             |    Subsystem 3    |
-| Security &   |                | Telegraph Verified|             | Autonomous        |
-| Telemetry    |                | Inference Engine  |             | Remediation       |
-| Scanner      |                | (ERC-8183 / HTTP) |             | Executor          |
-+--------------+                +-------------------+             +-------------------+
+## Components
 
-OpenSSL s_client              - Formats telemetry              - ACME / CMPv2 cert
+1. **Prober** — Active TLS connection with verify disabled so expired/broken chains can still yield leaf cert fields when possible.
+2. **Telegraph bridge** — Formats telemetry as a `CHAT_COMPLETION` request to a **live** miner (`MINER_BASE_URL`). Parses JSON diagnosis when returned; always keeps `raw_response`.
+3. **Remediator** — Emits a draft GitOps-style patch for review. ACME renewal, EJBCA, and Envoy/Nginx reload are **out of scope for v0.2**.
 
-X.509 Chain Parser              into CHAT_COMPLETION             renewal
+## Design choices for Track 3
 
-Envoy/mTLS log reader           payloads                       - GitOps PR generator
+- **Live miners only** — no embedded mock LLM path for diagnosis.
+- **Honest scope** — diagnosis is miner-backed; apply steps are drafted, not auto-executed against production.
+- **Demand loop** — demos target the builder’s Track 1 miner.
 
-Cipher/SAN auditor            - Queries live Telegraph         - Kubernetes secret /
-Miners                           Nginx config reloader
-+-----------------------------------------------------------------------------------+
+## Non-goals (v0.2)
 
-## Core Components
-
-1. **Telemetry & Handshake Prober (`src/prober.py`)**
-   * Establishes live SSL/TLS socket connections to target endpoints.
-   * Parses X.509 certificate attributes (`notAfter`, Subject Alternative Names, Issuer, Serials).
-   * Identifies broken chains, expired certificates, and missing SAN extensions.
-
-2. **Telegraph Inference Bridge (`src/telegraph_client.py`)**
-   * Formats raw diagnostic transcripts into structured payloads.
-   * Calls active Telegraph Miners (`/v1/chat/completions`) using standard `CHAT_COMPLETION` intent.
-   * Extracts verified root-cause analysis, confidence scores, and structured fix plans.
-
-3. **Autonomous Remediation Engine (`src/remediator.py`)**
-   * Evaluates diagnostic confidence scores against configurable safety thresholds (default `0.80`).
-   * Generates GitOps unified diffs for Nginx/Envoy proxy setups.
-   * Executes zero-touch cert renewal triggers and updates local deployment manifests.
-
----
-
-## Data Flow Pipeline
-1. **Trigger**: Scheduled CLI daemon or CI/CD workflow invokes `prober.py`.
-2. **Scan**: Raw socket inspection captures handshake telemetry or X.509 expiration state.
-3. **Inference Request**: `telegraph_client.py` transmits telemetry to the Telegraph Miner network.
-4. **Verified Diagnosis**: Telegraph Miner returns a structured JSON payload containing root cause and remediation steps.
-5. **Auto-Remediation**: `remediator.py` generates git patches, updates local manifests, and logs actions.
+- Full x402 wallet payment UX
+- WASM evaluation scripts (Track 2)
+- Unattended certificate issuance
+- Multi-miner jury (see Signal Jury for that product)
