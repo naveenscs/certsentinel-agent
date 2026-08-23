@@ -7,7 +7,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
 
 from src.prober import TLSProber
@@ -21,11 +21,35 @@ templates = Jinja2Templates(directory=str(ROOT / "templates"))
 app = FastAPI(
     title="CertSentinel",
     description="Track 3 demo — TLS audit via Telegraph miners",
-    version="0.2.0",
+    version="0.2.1",
 )
 
 
+def _page(
+    request: Request,
+    *,
+    miner_url: str,
+    result=None,
+    error=None,
+    host: str | None = None,
+    port: int | None = None,
+):
+    # Starlette modern API: TemplateResponse(request, name, context)
+    return templates.TemplateResponse(
+        request,
+        "index.html",
+        {
+            "miner_url": miner_url,
+            "result": result,
+            "error": error,
+            "host": host,
+            "port": port,
+        },
+    )
+
+
 @app.get("/health")
+@app.head("/health")
 async def health():
     return {
         "status": "ok",
@@ -38,15 +62,16 @@ async def health():
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return templates.TemplateResponse(
-        "index.html",
-        {
-            "request": request,
-            "miner_url": os.getenv("MINER_BASE_URL", DEFAULT_MINER_BASE_URL),
-            "result": None,
-            "error": None,
-        },
+    return _page(
+        request,
+        miner_url=os.getenv("MINER_BASE_URL", DEFAULT_MINER_BASE_URL),
     )
+
+
+@app.head("/")
+async def index_head():
+    """Render probes HEAD / on deploy; avoid 405 noise."""
+    return PlainTextResponse("", status_code=200)
 
 
 @app.post("/audit", response_class=HTMLResponse)
@@ -66,16 +91,13 @@ async def audit_form(
     except Exception as exc:
         error = str(exc)
 
-    return templates.TemplateResponse(
-        "index.html",
-        {
-            "request": request,
-            "miner_url": url,
-            "result": result,
-            "error": error,
-            "host": host,
-            "port": port,
-        },
+    return _page(
+        request,
+        miner_url=url,
+        result=result,
+        error=error,
+        host=host,
+        port=port,
     )
 
 
