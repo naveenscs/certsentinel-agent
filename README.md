@@ -19,6 +19,15 @@ CertSentinel probes a TLS endpoint, sends certificate/handshake telemetry to a T
 
 Primary demo miner: [`groq-llama31-instant-miner`](https://explorer.telegraphprotocol.com/) via `https://telegraph-miner-node.onrender.com`.
 
+### Live demo
+
+| | URL |
+|---|---|
+| **Web UI** | https://certsentinel-agent.onrender.com |
+| **Health** | https://certsentinel-agent.onrender.com/health |
+
+(Free Render tier may cold-start ~30–60s on first hit.)
+
 ---
 
 ## Repository layout
@@ -36,6 +45,7 @@ certsentinel-agent/
 ├── docs/HACKATHON.md
 ├── DESIGN.md
 ├── requirements.txt
+├── runtime.txt                  # Python 3.12 for Render
 └── .env.example
 ```
 
@@ -103,14 +113,18 @@ Successful remediation writes `gitops_remediation.patch` (review before applying
 
 ---
 
-## Web demo (optional)
+## Web demo
+
+**Public:** https://certsentinel-agent.onrender.com
+
+Run locally:
 
 ```bash
 uvicorn webapp:app --host 0.0.0.0 --port 8080
 # open http://127.0.0.1:8080
 ```
 
-`GET /health` returns readiness JSON for uptime monitors.
+`GET /health` returns readiness JSON (use as Render health-check path).
 
 ---
 

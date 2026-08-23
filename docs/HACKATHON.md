@@ -15,7 +15,7 @@ Source: [Telegraph Hackathon](https://hackathon.telegraphprotocol.com/)
 - [x] Repo scaffold + README + DESIGN
 - [x] CLI: `audit` / `simulate-failure` / `remediate`
 - [x] Optional web demo (`webapp.py`)
-- [ ] Host public HTTPS demo (Render/Fly) pointing at live miner
+- [x] Host public HTTPS demo: https://certsentinel-agent.onrender.com
 - [ ] Verify miner receives traffic while demoing (Render logs / explorer)
 - [ ] X thread with `@Telegraphprotoc` + short demo clip or screenshots
 - [ ] Keep Track 1 miner (`groq-llama31-instant-miner`) online
