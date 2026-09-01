@@ -56,6 +56,10 @@ async def health():
         "app": "certsentinel-agent",
         "track": 3,
         "protocol": "telegraph",
+        "consume_mode": os.getenv("TELEGRAPH_CONSUME_MODE", "engine_first"),
+        "telegraph_engine_url": os.getenv(
+            "TELEGRAPH_ENGINE_URL", "https://devnode.telegraphprotocol.com"
+        ),
         "default_miner": os.getenv("MINER_BASE_URL", DEFAULT_MINER_BASE_URL),
     }
 

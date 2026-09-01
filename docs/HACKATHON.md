@@ -8,7 +8,18 @@ Source: [Telegraph Hackathon](https://hackathon.telegraphprotocol.com/)
 - [ ] Usage and adoption
 - [x] Creativity and usefulness (PKI/mTLS audit agent)
 - [x] Must use Telegraph miners (live HTTPS miner; no mock diagnosis path)
+- [x] Prefer Track 3 **consume path**: Engine `POST /engine/v1/ask` (`TELEGRAPH_CONSUME_MODE=engine_first`) with direct miner fallback
 - [ ] Engagement on X posts showcasing the project
+
+## Consume mode
+
+Set in `.env` / Render:
+
+- `TELEGRAPH_CONSUME_MODE=engine_first|engine_only|direct`
+- `TELEGRAPH_ENGINE_URL=https://devnode.telegraphprotocol.com`
+- Optional `TELEGRAPH_MINER_ID`, `TELEGRAPH_PAYMENT_HEADER` if using paid Engine asks
+
+Diagnosis JSON includes `consume_path` (`engine_ask` or `direct_miner`).
 
 ## Before / during Track 3 window
 
